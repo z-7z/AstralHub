@@ -14,6 +14,7 @@ local Window = Library:CreateWindow({
 	Theme = "MonoLight", -- أو "MonoDark"
 	Language = "ar", -- أو "en"
 	ToggleKey = Enum.KeyCode.RightShift,
+	-- Responsive = true, -- افتراضي: يتكيف مع الجوال والدوران؛ false للمقاس الثابت
 	Advertisement = {
 		Title = "AstralHub",
 		Text = "أقوى سكربت بلوكس فروت — فارم تلقائي، ريد، فواكه، وتنقل سريع.",
@@ -28,7 +29,7 @@ local Window = Library:CreateWindow({
 		{ Name = "Song Two", Artist = "Artist", Id = 0, Image = "rbxassetid://0" },
 	},
 	Stats = {
-		{ Label = "الإصدار", Value = "1.0.0" },
+		{ Label = "الإصدار", Value = "1.1.0" },
 		{ Label = "الحالة", Value = "متصل" },
 		{ Label = "اللاعب", Value = game:GetService("Players").LocalPlayer.Name },
 	},

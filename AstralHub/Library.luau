@@ -17,6 +17,8 @@
 		Labels, paragraphs, dividers
 		Notifications, themes (Mono Light / Mono Dark + custom)
 		Arabic / English interface text (Language = "ar" | "en")
+		Responsive layout: Desktop / Compact / Phone from ViewportSize,
+			updated live on rotation or resize (Responsive = false to opt out)
 		Flags registry + config save/load (JSON, executor filesystem)
 
 	Usage
@@ -116,8 +118,63 @@ local Library = {
 	Language = "ar",
 	Flags = {},
 	Windows = {},
-	Version = "1.0.0",
+	Version = "1.1.0",
+	LayoutMode = "Desktop",
 }
+
+--------------------------------------------------------------------------------
+-- Responsive layout — Desktop / Compact / Phone from the camera viewport
+--------------------------------------------------------------------------------
+
+local function viewportSize()
+	local camera = workspace.CurrentCamera
+	return camera and camera.ViewportSize or Vector2.new(1280, 720)
+end
+
+local function layoutModeFor(viewport)
+	if viewport.X < 640 then
+		return "Phone"
+	elseif viewport.X < 980 or viewport.Y < 600 then
+		return "Compact"
+	end
+	return "Desktop"
+end
+
+Library.LayoutMode = layoutModeFor(viewportSize())
+
+local function isTouchLayout()
+	return Library.LayoutMode ~= "Desktop"
+end
+
+local function touchHeight(desktop, touch)
+	return isTouchLayout() and touch or desktop
+end
+
+local viewportListeners = {}
+local function onViewportChanged(callback)
+	table.insert(viewportListeners, callback)
+	callback(viewportSize())
+end
+
+local cameraConnection = nil
+local function bindCamera()
+	if cameraConnection then
+		cameraConnection:Disconnect()
+		cameraConnection = nil
+	end
+	local camera = workspace.CurrentCamera
+	if camera then
+		cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			local viewport = viewportSize()
+			Library.LayoutMode = layoutModeFor(viewport)
+			for _, callback in ipairs(viewportListeners) do
+				callback(viewport)
+			end
+		end)
+	end
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
+bindCamera()
 
 local themeBindings = {}
 
@@ -294,17 +351,23 @@ local notifyHolder = create("Frame", {
 	Name = "Notifications",
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, -18, 1, -18),
+	Position = UDim2.new(1, -12, 1, -12),
 	Size = UDim2.new(0, 320, 0, 400),
 }, gui)
 local notifyLayout = listLayout(notifyHolder, Enum.FillDirection.Vertical, 8)
 notifyLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+onViewportChanged(function(viewport)
+	if not notifyHolder.Parent then
+		return
+	end
+	notifyHolder.Size = UDim2.new(0, math.min(320, math.max(220, viewport.X - 24)), 0, math.min(400, viewport.Y - 24))
+end)
 
 function Library:Notify(options)
 	options = options or {}
 	local card = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 64),
-		Position = UDim2.new(0, 340, 0, 0),
+		Position = UDim2.new(0, notifyHolder.Size.X.Offset + 20, 0, 0),
 		BorderSizePixel = 0,
 	}, notifyHolder)
 	bindTheme(card, "BackgroundColor3", "Surface")
@@ -333,7 +396,7 @@ function Library:Notify(options)
 	local duration = options.Duration or 4
 	tween(bar, { Size = UDim2.new(0, 0, 0, 3) }, duration)
 	task.delay(duration, function()
-		tween(card, { Position = UDim2.new(0, 340, 0, 0) }, 0.25)
+		tween(card, { Position = UDim2.new(0, notifyHolder.Size.X.Offset + 20, 0, 0) }, 0.25)
 		task.wait(0.3)
 		card:Destroy()
 	end)
@@ -360,10 +423,10 @@ local function elementFrame(section, height)
 	return frame
 end
 
-local function elementTitle(frame, name, description)
+local function elementTitle(frame, name, description, height)
 	local title = label(frame, name, 13, true)
 	title.Position = UDim2.new(0, 14, 0, description and 6 or 0)
-	title.Size = UDim2.new(1, -150, 0, description and 18 or 42)
+	title.Size = UDim2.new(1, -150, 0, description and 18 or (height or 42))
 	title.TextYAlignment = description and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center
 	if description then
 		local desc = label(frame, description, 11, false, "SubText")
@@ -381,12 +444,13 @@ end
 
 function Element:CreateButton(options)
 	options = options or {}
-	local frame = elementFrame(self, options.Description and 54 or 42)
-	elementTitle(frame, options.Name or "Button", options.Description)
+	local frameHeight = touchHeight(options.Description and 54 or 42, options.Description and 62 or 50)
+	local frame = elementFrame(self, frameHeight)
+	elementTitle(frame, options.Name or "Button", options.Description, frameHeight)
 	local button = create("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.new(0, 92, 0, 30),
+		Size = UDim2.new(0, touchHeight(92, 96), 0, touchHeight(30, 38)),
 		Font = Enum.Font.GothamBold,
 		Text = options.ButtonText or "▶",
 		TextSize = 13,
@@ -407,13 +471,14 @@ end
 function Element:CreateToggle(options)
 	options = options or {}
 	local value = options.Default == true
-	local frame = elementFrame(self, options.Description and 54 or 42)
-	elementTitle(frame, options.Name or "Toggle", options.Description)
+	local frameHeight = touchHeight(options.Description and 54 or 42, options.Description and 62 or 50)
+	local frame = elementFrame(self, frameHeight)
+	elementTitle(frame, options.Name or "Toggle", options.Description, frameHeight)
 
 	local track = create("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.new(0, 52, 0, 28),
+		Size = UDim2.new(0, touchHeight(52, 58), 0, touchHeight(28, 34)),
 		Text = "",
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
@@ -422,7 +487,7 @@ function Element:CreateToggle(options)
 	local knob = create("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 3, 0.5, 0),
-		Size = UDim2.new(0, 22, 0, 22),
+		Size = UDim2.new(0, touchHeight(22, 26), 0, touchHeight(22, 26)),
 		BorderSizePixel = 0,
 	}, track)
 	corner(knob, 999)
@@ -430,7 +495,7 @@ function Element:CreateToggle(options)
 	local function render()
 		track.BackgroundColor3 = value and Library.CurrentTheme.Accent or Library.CurrentTheme.Stroke
 		knob.BackgroundColor3 = value and Library.CurrentTheme.OnAccent or Library.CurrentTheme.Surface
-		tween(knob, { Position = UDim2.new(0, value and 27 or 3, 0.5, 0) }, 0.15)
+		tween(knob, { Position = UDim2.new(0, value and touchHeight(27, 29) or 3, 0.5, 0) }, 0.15)
 	end
 	render()
 
@@ -459,8 +524,8 @@ function Element:CreateSlider(options)
 	local maxValue = options.Max or 100
 	local increment = options.Increment or 1
 	local value = math.clamp(options.Default or minValue, minValue, maxValue)
-	local frame = elementFrame(self, 62)
-	elementTitle(frame, options.Name or "Slider", options.Description)
+	local frame = elementFrame(self, touchHeight(62, 70))
+	elementTitle(frame, options.Name or "Slider", options.Description, touchHeight(62, 70))
 
 	local valueLabel = label(frame, "", 12, true)
 	valueLabel.AnchorPoint = Vector2.new(1, 0)
@@ -469,8 +534,8 @@ function Element:CreateSlider(options)
 	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
 
 	local track = create("Frame", {
-		Position = UDim2.new(0, 14, 0, 40),
-		Size = UDim2.new(1, -28, 0, 6),
+		Position = UDim2.new(0, 14, 0, touchHeight(40, 46)),
+		Size = UDim2.new(1, -28, 0, touchHeight(6, 8)),
 		BorderSizePixel = 0,
 	}, frame)
 	bindTheme(track, "BackgroundColor3", "Stroke")
@@ -480,7 +545,7 @@ function Element:CreateSlider(options)
 	corner(fill, 999)
 	local knob = create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.new(0, 16, 0, 16),
+		Size = UDim2.new(0, touchHeight(16, 22), 0, touchHeight(16, 22)),
 		BorderSizePixel = 0,
 	}, track)
 	bindTheme(knob, "BackgroundColor3", "Surface")
@@ -513,7 +578,12 @@ function Element:CreateSlider(options)
 		local alpha = math.clamp((input.Position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
 		slider:Set(minValue + alpha * (maxValue - minValue))
 	end
-	track.InputBegan:Connect(function(input)
+	local hitArea = create("Frame", {
+		Position = UDim2.new(0, 14, 0, touchHeight(29, 32)),
+		Size = UDim2.new(1, -28, 0, 28),
+		BackgroundTransparency = 1,
+	}, frame)
+	hitArea.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			updateFromInput(input)
@@ -545,12 +615,13 @@ function Element:CreateDropdown(options)
 		selected[options.Default] = true
 	end
 
-	local frame = elementFrame(self, 42)
-	elementTitle(frame, options.Name or "Dropdown", options.Description)
+	local baseHeight = touchHeight(42, 50)
+	local frame = elementFrame(self, baseHeight)
+	elementTitle(frame, options.Name or "Dropdown", options.Description, baseHeight)
 	local button = create("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.new(0, 150, 0, 30),
+		Size = UDim2.new(0, touchHeight(150, 132), 0, touchHeight(30, 38)),
 		Font = Enum.Font.Gotham,
 		TextSize = 12,
 		BorderSizePixel = 0,
@@ -563,7 +634,7 @@ function Element:CreateDropdown(options)
 	stroke(button)
 
 	local list = create("ScrollingFrame", {
-		Position = UDim2.new(0, 12, 0, 48),
+		Position = UDim2.new(0, 12, 0, baseHeight + 6),
 		Size = UDim2.new(1, -24, 0, 0),
 		BorderSizePixel = 0,
 		ScrollBarThickness = 3,
@@ -610,7 +681,7 @@ function Element:CreateDropdown(options)
 		end
 		for index, item in ipairs(values) do
 			local option = create("TextButton", {
-				Size = UDim2.new(1, 0, 0, 30),
+				Size = UDim2.new(1, 0, 0, touchHeight(30, 38)),
 				Font = Enum.Font.Gotham,
 				Text = (selected[item] and "●  " or "○  ") .. tostring(item),
 				TextSize = 12,
@@ -629,7 +700,7 @@ function Element:CreateDropdown(options)
 				else
 					selected = { [item] = true }
 					list.Visible = false
-					frame.Size = UDim2.new(1, 0, 0, 42)
+					frame.Size = UDim2.new(1, 0, 0, baseHeight)
 				end
 				rebuild()
 				renderButton()
@@ -666,21 +737,22 @@ function Element:CreateDropdown(options)
 
 	button.MouseButton1Click:Connect(function()
 		list.Visible = not list.Visible
-		local height = math.min(#values * 34 + 12, 180)
+		local height = math.min(#values * touchHeight(34, 42) + 12, touchHeight(180, 216))
 		list.Size = UDim2.new(1, -24, 0, list.Visible and height or 0)
-		frame.Size = UDim2.new(1, 0, 0, list.Visible and 54 + height or 42)
+		frame.Size = UDim2.new(1, 0, 0, list.Visible and baseHeight + 12 + height or baseHeight)
 	end)
 	return dropdown
 end
 
 function Element:CreateInput(options)
 	options = options or {}
-	local frame = elementFrame(self, 42)
-	elementTitle(frame, options.Name or "Input", options.Description)
+	local frameHeight = touchHeight(42, 50)
+	local frame = elementFrame(self, frameHeight)
+	elementTitle(frame, options.Name or "Input", options.Description, frameHeight)
 	local box = create("TextBox", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.new(0, 170, 0, 30),
+		Size = UDim2.new(0, touchHeight(170, 140), 0, touchHeight(30, 38)),
 		Font = Enum.Font.Gotham,
 		Text = options.Default or "",
 		PlaceholderText = options.Placeholder or text("search"),
@@ -714,12 +786,13 @@ end
 function Element:CreateColorPicker(options)
 	options = options or {}
 	local color = options.Default or Library.CurrentTheme.Accent
-	local frame = elementFrame(self, 42)
-	elementTitle(frame, options.Name or "Color", options.Description)
+	local baseHeight = touchHeight(42, 50)
+	local frame = elementFrame(self, baseHeight)
+	elementTitle(frame, options.Name or "Color", options.Description, baseHeight)
 	local swatch = create("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.new(0, 52, 0, 28),
+		Size = UDim2.new(0, touchHeight(52, 58), 0, touchHeight(28, 34)),
 		Text = "",
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
@@ -729,8 +802,8 @@ function Element:CreateColorPicker(options)
 	stroke(swatch)
 
 	local panel = create("Frame", {
-		Position = UDim2.new(0, 12, 0, 48),
-		Size = UDim2.new(1, -24, 0, 118),
+		Position = UDim2.new(0, 12, 0, baseHeight + 6),
+		Size = UDim2.new(1, -24, 0, touchHeight(118, 132)),
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 20,
@@ -764,15 +837,15 @@ function Element:CreateColorPicker(options)
 
 	for index, channel in ipairs({ "R", "G", "B" }) do
 		local row = create("Frame", {
-			Position = UDim2.new(0, 0, 0, (index - 1) * 34),
-			Size = UDim2.new(1, 0, 0, 28),
+			Position = UDim2.new(0, 0, 0, (index - 1) * touchHeight(34, 40)),
+			Size = UDim2.new(1, 0, 0, touchHeight(28, 36)),
 			BackgroundTransparency = 1,
 		}, panel)
 		local nameLabel = label(row, channel, 12, true)
 		nameLabel.Size = UDim2.new(0, 18, 1, 0)
 		local track = create("Frame", {
 			Position = UDim2.new(0, 24, 0.5, -3),
-			Size = UDim2.new(1, -76, 0, 6),
+			Size = UDim2.new(1, -76, 0, touchHeight(6, 8)),
 			BorderSizePixel = 0,
 		}, row)
 		bindTheme(track, "BackgroundColor3", "Stroke")
@@ -803,12 +876,12 @@ function Element:CreateColorPicker(options)
 			end
 		end)
 		UserInputService.InputChanged:Connect(function(input)
-			if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 				update(input)
 			end
 		end)
 		UserInputService.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
 			end
 		end)
@@ -817,7 +890,7 @@ function Element:CreateColorPicker(options)
 	registerFlag(options.Flag, color, picker.Set)
 	swatch.MouseButton1Click:Connect(function()
 		panel.Visible = not panel.Visible
-		frame.Size = UDim2.new(1, 0, 0, panel.Visible and 178 or 42)
+		frame.Size = UDim2.new(1, 0, 0, panel.Visible and baseHeight + 12 + touchHeight(118, 132) or baseHeight)
 	end)
 	return picker
 end
@@ -825,12 +898,13 @@ end
 function Element:CreateKeybind(options)
 	options = options or {}
 	local key = options.Default or Enum.KeyCode.RightShift
-	local frame = elementFrame(self, 42)
-	elementTitle(frame, options.Name or "Keybind", options.Description)
+	local frameHeight = touchHeight(42, 50)
+	local frame = elementFrame(self, frameHeight)
+	elementTitle(frame, options.Name or "Keybind", options.Description, frameHeight)
 	local button = create("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.new(0, 110, 0, 30),
+		Size = UDim2.new(0, 110, 0, touchHeight(30, 38)),
 		Font = Enum.Font.GothamBold,
 		Text = key.Name,
 		TextSize = 12,
@@ -879,7 +953,7 @@ function Element:CreateKeybind(options)
 end
 
 function Element:CreateLabel(content)
-	local frame = elementFrame(self, 36)
+	local frame = elementFrame(self, touchHeight(36, 44))
 	local object = label(frame, content, 13, false)
 	object.Position = UDim2.new(0, 14, 0, 0)
 	object.Size = UDim2.new(1, -28, 1, 0)
@@ -888,7 +962,7 @@ end
 
 function Element:CreateParagraph(options)
 	options = options or {}
-	local frame = elementFrame(self, 76)
+	local frame = elementFrame(self, touchHeight(76, 84))
 	local title = label(frame, options.Title or "", 14, true)
 	title.Position = UDim2.new(0, 14, 0, 10)
 	title.Size = UDim2.new(1, -28, 0, 20)
@@ -1015,6 +1089,7 @@ function SongBox.new(parent, songs)
 
 	-- Volume slider
 	local volumeLabel = label(card, text("volume"), 10, false, "SubText")
+	self.VolumeLabel = volumeLabel
 	volumeLabel.Position = UDim2.new(0, 314, 1, -42)
 	volumeLabel.Size = UDim2.new(0, 44, 0, 14)
 	self.VolumeTrack = create("Frame", {
@@ -1047,8 +1122,17 @@ function SongBox.new(parent, songs)
 	end)
 	self.ShuffleButton.TextTransparency = 0.45
 	self.RepeatButton.TextTransparency = 0.45
+	self.ControlButtons = {
+		self.PreviousButton, self.PlayButton, self.NextButton,
+		self.ShuffleButton, self.RepeatButton,
+	}
 
-	self.SeekTrack.InputBegan:Connect(function(input)
+	self.SeekHit = create("Frame", {
+		Position = UDim2.new(0, 94, 0, 47),
+		Size = UDim2.new(1, -160, 0, 28),
+		BackgroundTransparency = 1,
+	}, card)
+	self.SeekHit.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			if self.Sound.TimeLength > 0 then
 				local alpha = math.clamp((input.Position.X - self.SeekTrack.AbsolutePosition.X) / self.SeekTrack.AbsoluteSize.X, 0, 1)
@@ -1056,7 +1140,12 @@ function SongBox.new(parent, songs)
 			end
 		end
 	end)
-	self.VolumeTrack.InputBegan:Connect(function(input)
+	self.VolumeHit = create("Frame", {
+		Position = UDim2.new(0, 314, 1, -35),
+		Size = UDim2.new(0, 96, 0, 28),
+		BackgroundTransparency = 1,
+	}, card)
+	self.VolumeHit.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local alpha = math.clamp((input.Position.X - self.VolumeTrack.AbsolutePosition.X) / self.VolumeTrack.AbsoluteSize.X, 0, 1)
 			self:SetVolume(alpha)
@@ -1087,6 +1176,48 @@ function SongBox.new(parent, songs)
 		self:Load(self.Index, false)
 	end
 	return self
+end
+
+-- Adapt the player card to its actual width/height (phone, compact, desktop).
+function SongBox:SetLayout(width, height)
+	local compact = height < 116
+	local coverSize = compact and 60 or 68
+	if width < 340 then
+		coverSize = 52
+	end
+	self.Cover.Size = UDim2.new(0, coverSize, 0, coverSize)
+	self.Cover.Position = UDim2.new(0, 12, 0.5, -coverSize / 2)
+	local textX = 24 + coverSize
+	self.TitleLabel.Position = UDim2.new(0, textX, 0, compact and 10 or 14)
+	self.TitleLabel.Size = UDim2.new(1, -(textX + 12), 0, 20)
+	self.ArtistLabel.Position = UDim2.new(0, textX, 0, compact and 29 or 34)
+	self.ArtistLabel.Size = UDim2.new(1, -(textX + 12), 0, 16)
+	local seekY = compact and 48 or 58
+	local seekInset = textX + (width < 430 and 76 or 88)
+	self.SeekTrack.Position = UDim2.new(0, textX, 0, seekY)
+	self.SeekTrack.Size = UDim2.new(1, -seekInset, 0, 6)
+	self.SeekHit.Position = UDim2.new(0, textX, 0, seekY - 11)
+	self.SeekHit.Size = UDim2.new(1, -seekInset, 0, 28)
+	self.TimeLabel.Position = UDim2.new(1, -12, 0, seekY - 8)
+	self.TimeLabel.Size = UDim2.new(0, width < 430 and 64 or 76, 0, 16)
+	-- Touch-sized controls in a row; shuffle/repeat hide on very narrow cards.
+	local x = textX
+	for _, button in ipairs(self.ControlButtons) do
+		local isPlay = button == self.PlayButton
+		local size = isPlay and (compact and 44 or 42) or (compact and 38 or 34)
+		local visible = width >= 340 or (button ~= self.ShuffleButton and button ~= self.RepeatButton)
+		button.Visible = visible
+		if visible then
+			button.Position = UDim2.new(0, x, 1, -10)
+			button.Size = UDim2.new(0, size, 0, size)
+			x += size + 6
+		end
+	end
+	-- Volume only fits on the full-width desktop/compact card.
+	local showVolume = width >= 430
+	self.VolumeLabel.Visible = showVolume
+	self.VolumeTrack.Visible = showVolume
+	self.VolumeHit.Visible = showVolume
 end
 
 function SongBox:Load(index, autoplay)
@@ -1188,7 +1319,7 @@ function Tab:CreateSection(name)
 	listLayout(holder, Enum.FillDirection.Vertical, 8)
 
 	local header = label(holder, string.upper(name or ""), 11, true, "SubText")
-	header.Size = UDim2.new(1, 0, 0, 18)
+	header.Size = UDim2.new(1, 0, 0, touchHeight(18, 20))
 	header.LayoutOrder = 0
 
 	section.Container = holder
@@ -1207,7 +1338,8 @@ function Window:CreateTab(name, icon)
 	local tab = setmetatable({ Window = self, NextSectionOrder = 1, Name = name }, Tab)
 
 	local button = create("TextButton", {
-		Size = UDim2.new(1, 0, 0, 44),
+		Size = self.LayoutMode == "Phone" and UDim2.new(0, 112, 0, 48)
+			or UDim2.new(1, 0, 0, touchHeight(44, 48)),
 		Font = Enum.Font.GothamBold,
 		Text = "",
 		BorderSizePixel = 0,
@@ -1237,6 +1369,8 @@ function Window:CreateTab(name, icon)
 	listLayout(page, Enum.FillDirection.Vertical, 16)
 	tab.Page = page
 	tab.Button = button
+	tab.IconLabel = iconLabel
+	tab.NameLabel = nameLabel
 
 	local function render(active)
 		button.BackgroundColor3 = active and Library.CurrentTheme.Accent or Library.CurrentTheme.Secondary
@@ -1283,6 +1417,7 @@ function Window:Toggle()
 end
 
 function Window:Destroy()
+	self.Destroyed = true
 	if self.SongBox then
 		self.SongBox:Destroy()
 	end
@@ -1298,22 +1433,29 @@ function Library:CreateWindow(options)
 		Library:SetTheme(options.Theme)
 	end
 
+	local responsive = options.Responsive ~= false
+	local desiredWidth = options.Size and options.Size.X.Offset > 0 and options.Size.X.Offset or 940
+	local desiredHeight = options.Size and options.Size.Y.Offset > 0 and options.Size.Y.Offset or 620
+
 	local window = setmetatable({
 		Name = options.Name or "AstralHub",
 		Tabs = {},
+		LayoutMode = "Desktop",
+		Minimized = false,
+		Destroyed = false,
 	}, Window)
 
-	-- Main rounded window
+	-- Main rounded window; size is clamped to the viewport in applyLayout.
 	local frame = create("Frame", {
 		Name = "AstralHubWindow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = options.Size or UDim2.new(0, 940, 0, 620),
+		Size = UDim2.new(0, desiredWidth, 0, desiredHeight),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, gui)
 	bindTheme(frame, "BackgroundColor3", "Background")
-	corner(frame, 28)
+	local frameCorner = corner(frame, 28)
 	stroke(frame)
 	window.Frame = frame
 
@@ -1329,17 +1471,10 @@ function Library:CreateWindow(options)
 	makeDraggable(frame, topBar)
 
 	local logo = label(topBar, options.Logo or "AH", 20, true)
-	logo.Position = UDim2.new(0, 18, 0, 0)
-	logo.Size = UDim2.new(0, 52, 1, 0)
-
 	local title = label(topBar, window.Name, 16, true)
-	title.Position = UDim2.new(0, 74, 0, 8)
-	title.Size = UDim2.new(0, 220, 0, 22)
 	local subtitle = label(topBar, options.SubName or "", 11, false, "SubText")
-	subtitle.Position = UDim2.new(0, 74, 0, 30)
-	subtitle.Size = UDim2.new(0, 220, 0, 16)
 
-	-- Avatar in the middle of the top bar
+	-- Avatar in the middle of the top bar (hidden on phones)
 	local avatar = create("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 0),
@@ -1351,10 +1486,11 @@ function Library:CreateWindow(options)
 	corner(avatar, 999)
 	stroke(avatar)
 
-	local function topIcon(symbol, offsetFromRight, callback)
+	local topIcons = {}
+	local function topIcon(symbol, callback)
 		local button = create("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -offsetFromRight, 0.5, 0),
+			Position = UDim2.new(1, -12, 0.5, 0),
 			Size = UDim2.new(0, 38, 0, 38),
 			Font = Enum.Font.GothamBold,
 			Text = symbol,
@@ -1368,27 +1504,28 @@ function Library:CreateWindow(options)
 		if callback then
 			button.MouseButton1Click:Connect(callback)
 		end
+		table.insert(topIcons, button)
 		return button
 	end
 
-	topIcon("✕", 12, function()
-		window:Destroy()
-	end)
-	local minimized = false
 	local body = create("Frame", {
 		Position = UDim2.new(0, 12, 0, 80),
 		Size = UDim2.new(1, -24, 1, -92),
 		BackgroundTransparency = 1,
 	}, frame)
-	topIcon("—", 56, function()
-		minimized = not minimized
-		body.Visible = not minimized
-		tween(frame, { Size = minimized and UDim2.new(0, 940, 0, 80) or (options.Size or UDim2.new(0, 940, 0, 620)) }, 0.25)
+
+	topIcon("✕", function()
+		window:Destroy()
 	end)
-	topIcon("★", 100, function()
+	topIcon("—", function()
+		window.Minimized = not window.Minimized
+		body.Visible = not window.Minimized
+		window.ApplyLayout(viewportSize())
+	end)
+	topIcon("★", function()
 		Library:Notify({ Title = window.Name, Content = text("loaded"), Duration = 3 })
 	end)
-	topIcon("▦", 144, function()
+	topIcon("▦", function()
 		local nextTheme = Library.CurrentThemeName == "MonoLight" and "MonoDark" or "MonoLight"
 		Library:SetTheme(nextTheme)
 		for _, tab in ipairs(window.Tabs) do
@@ -1396,16 +1533,22 @@ function Library:CreateWindow(options)
 		end
 	end)
 
-	-- Left rail: tabs + side stat card
+	-- Rail: tabs + side stat card (a horizontal tab bar on phones)
 	local rail = create("Frame", {
 		Size = UDim2.new(0, 196, 1, -128),
 		BackgroundTransparency = 1,
 	}, body)
-	local tabList = create("Frame", {
+	local tabList = create("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, -150),
 		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 2,
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
 	}, rail)
-	listLayout(tabList, Enum.FillDirection.Vertical, 8)
+	bindTheme(tabList, "ScrollBarImageColor3", "Stroke")
+	local tabLayout = listLayout(tabList, Enum.FillDirection.Vertical, 8)
 	window.TabList = tabList
 
 	local statCard = create("Frame", {
@@ -1474,11 +1617,7 @@ function Library:CreateWindow(options)
 	corner(adBadge, 999)
 
 	window.AdTitle = label(hero, window.Name, 30, true, "HeroText")
-	window.AdTitle.Position = UDim2.new(0, 20, 0, 52)
-	window.AdTitle.Size = UDim2.new(1, -220, 0, 38)
 	window.AdText = label(hero, "", 14, false, "HeroText")
-	window.AdText.Position = UDim2.new(0, 20, 0, 92)
-	window.AdText.Size = UDim2.new(1, -220, 0, 44)
 	window.AdText.TextWrapped = true
 	window.AdText.TextYAlignment = Enum.TextYAlignment.Top
 
@@ -1533,6 +1672,163 @@ function Library:CreateWindow(options)
 	statusText.Size = UDim2.new(1, 0, 0, 52)
 	statusText.TextWrapped = true
 	statusText.TextYAlignment = Enum.TextYAlignment.Top
+
+	--------------------------------------------------------------------------------
+	-- Responsive layout: Desktop keeps the original 940x620 design; Compact
+	-- narrows the rail and hero; Phone stacks a horizontal tab bar, a compact
+	-- hero and a full-width Song Box. Runs on creation and every viewport
+	-- change (rotation / resize), recentering the window so it never strands
+	-- off-screen.
+	--------------------------------------------------------------------------------
+	local function applyLayout(viewport)
+		if window.Destroyed then
+			return
+		end
+		local mode = responsive and layoutModeFor(viewport) or "Desktop"
+		window.LayoutMode = mode
+		if responsive then
+			Library.LayoutMode = mode
+		end
+		local margin = mode == "Desktop" and 16 or 8
+		local width = responsive and math.min(desiredWidth, math.max(280, viewport.X - margin * 2)) or desiredWidth
+		local height = responsive and math.min(desiredHeight, math.max(320, viewport.Y - margin * 2)) or desiredHeight
+		local pad = mode == "Desktop" and 12 or 8
+		local topHeight = mode == "Desktop" and 56 or 48
+		frame.Size = UDim2.new(0, width, 0, window.Minimized and (pad * 2 + topHeight) or height)
+		frame.Position = UDim2.new(0.5, 0, 0.5, 0)
+		frameCorner.CornerRadius = UDim.new(0, mode == "Phone" and 20 or 28)
+
+		-- Top bar
+		topBar.Position = UDim2.new(0, pad, 0, pad)
+		topBar.Size = UDim2.new(1, -pad * 2, 0, topHeight)
+		local logoWidth = mode == "Phone" and 38 or mode == "Compact" and 44 or 52
+		logo.Position = UDim2.new(0, pad + 4, 0, 0)
+		logo.Size = UDim2.new(0, logoWidth, 1, 0)
+		logo.TextSize = mode == "Phone" and 17 or 20
+		local titleX = pad + logoWidth + 8
+		title.Position = UDim2.new(0, titleX, 0, mode == "Desktop" and 8 or 5)
+		title.Size = UDim2.new(0, mode == "Phone" and 104 or mode == "Compact" and 150 or 220, 0, 22)
+		title.TextSize = mode == "Phone" and 15 or 16
+		subtitle.Visible = mode ~= "Phone"
+		subtitle.Position = UDim2.new(0, titleX, 0, mode == "Desktop" and 30 or 27)
+		subtitle.Size = UDim2.new(0, mode == "Compact" and 150 or 220, 0, 16)
+		avatar.Visible = mode ~= "Phone" and width >= 760
+		avatar.Size = UDim2.new(0, mode == "Desktop" and 40 or 36, 0, mode == "Desktop" and 40 or 36)
+		local iconSize = mode == "Desktop" and 38 or 44
+		for index, icon in ipairs(topIcons) do
+			icon.Size = UDim2.new(0, iconSize, 0, iconSize)
+			icon.Position = UDim2.new(1, -(pad + (index - 1) * (iconSize + 6)), 0.5, 0)
+		end
+
+		-- Body
+		local bodyY = pad + topHeight + 8
+		body.Position = UDim2.new(0, pad, 0, bodyY)
+		body.Size = UDim2.new(1, -pad * 2, 1, -(bodyY + pad))
+		local bodyWidth = width - pad * 2
+		local bottomHeight = mode == "Desktop" and 116 or 104
+		bottom.Size = UDim2.new(1, 0, 0, bottomHeight)
+		local showStatus = mode == "Desktop" or (mode == "Compact" and bodyWidth >= 700)
+		statusCard.Visible = showStatus
+		local songWidth = showStatus and 430 or bodyWidth
+		window.SongBox.Frame.Size = UDim2.new(0, songWidth, 1, 0)
+		window.SongBox:SetLayout(songWidth, bottomHeight)
+		if showStatus then
+			statusCard.Position = UDim2.new(0, 442, 0, 0)
+			statusCard.Size = UDim2.new(1, -442, 1, 0)
+		end
+
+		-- Rail + center
+		local heroHeight = mode == "Desktop" and 168
+			or viewport.Y < 480 and 64
+			or mode == "Phone" and 84 or 96
+		if mode == "Phone" then
+			rail.Position = UDim2.new(0, 0, 0, 0)
+			rail.Size = UDim2.new(1, 0, 0, 48)
+			statCard.Visible = false
+			tabList.Size = UDim2.new(1, 0, 1, 0)
+			tabLayout.FillDirection = Enum.FillDirection.Horizontal
+			tabList.ScrollingDirection = Enum.ScrollingDirection.X
+			tabList.AutomaticCanvasSize = Enum.AutomaticSize.X
+			center.Position = UDim2.new(0, 0, 0, 56)
+			center.Size = UDim2.new(1, 0, 1, -(56 + bottomHeight + 8))
+		else
+			local railWidth = mode == "Desktop" and 196 or 132
+			rail.Position = UDim2.new(0, 0, 0, 0)
+			rail.Size = UDim2.new(0, railWidth, 1, -(bottomHeight + 12))
+			statCard.Visible = mode == "Desktop"
+			tabList.Size = UDim2.new(1, 0, statCard.Visible and 1 or 1, statCard.Visible and -150 or 0)
+			tabLayout.FillDirection = Enum.FillDirection.Vertical
+			tabList.ScrollingDirection = Enum.ScrollingDirection.Y
+			tabList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+			center.Position = UDim2.new(0, railWidth + 12, 0, 0)
+			center.Size = UDim2.new(1, -(railWidth + 12), 1, -(bottomHeight + 12))
+		end
+		for _, tab in ipairs(window.Tabs) do
+			if mode == "Phone" then
+				tab.Button.Size = UDim2.new(0, 112, 0, 48)
+			else
+				tab.Button.Size = UDim2.new(1, 0, 0, mode == "Desktop" and 44 or 48)
+			end
+		end
+
+		-- Advertisement hero
+		hero.Size = UDim2.new(1, 0, 0, heroHeight)
+		window.PageHolder.Position = UDim2.new(0, 0, 0, heroHeight + 8)
+		window.PageHolder.Size = UDim2.new(1, 0, 1, -(heroHeight + 8))
+		if mode == "Desktop" then
+			adBadge.Visible = true
+			adBadge.Position = UDim2.new(0, 18, 0, 16)
+			adBadge.Size = UDim2.new(0, 86, 0, 24)
+			window.AdTitle.Position = UDim2.new(0, 20, 0, 52)
+			window.AdTitle.Size = UDim2.new(1, -220, 0, 38)
+			window.AdTitle.TextSize = 30
+			window.AdText.Position = UDim2.new(0, 20, 0, 92)
+			window.AdText.Size = UDim2.new(1, -220, 0, 44)
+			window.AdText.TextSize = 14
+			window.AdButton.Position = UDim2.new(1, -18, 1, -18)
+			window.AdButton.Size = UDim2.new(0, 150, 0, 42)
+		elseif heroHeight <= 64 then
+			adBadge.Visible = false
+			window.AdTitle.Position = UDim2.new(0, 14, 0, 8)
+			window.AdTitle.Size = UDim2.new(1, -160, 0, 24)
+			window.AdTitle.TextSize = 19
+			window.AdText.Position = UDim2.new(0, 14, 0, 34)
+			window.AdText.Size = UDim2.new(1, -160, 0, 20)
+			window.AdText.TextSize = 11
+			window.AdButton.Position = UDim2.new(1, -12, 1, -12)
+			window.AdButton.Size = UDim2.new(0, 118, 0, 40)
+		elseif mode == "Phone" then
+			adBadge.Visible = true
+			adBadge.Position = UDim2.new(0, 12, 0, 8)
+			adBadge.Size = UDim2.new(0, 68, 0, 20)
+			window.AdTitle.Position = UDim2.new(0, 14, 0, 30)
+			window.AdTitle.Size = UDim2.new(1, -150, 0, 26)
+			window.AdTitle.TextSize = 20
+			window.AdText.Position = UDim2.new(0, 14, 0, 56)
+			window.AdText.Size = UDim2.new(1, -150, 0, 20)
+			window.AdText.TextSize = 11
+			window.AdButton.Position = UDim2.new(1, -12, 1, -12)
+			window.AdButton.Size = UDim2.new(0, 118, 0, 40)
+		else
+			adBadge.Visible = true
+			adBadge.Position = UDim2.new(0, 14, 0, 10)
+			adBadge.Size = UDim2.new(0, 76, 0, 22)
+			window.AdTitle.Position = UDim2.new(0, 16, 0, 36)
+			window.AdTitle.Size = UDim2.new(1, -190, 0, 30)
+			window.AdTitle.TextSize = 24
+			window.AdText.Position = UDim2.new(0, 16, 0, 66)
+			window.AdText.Size = UDim2.new(1, -190, 0, 24)
+			window.AdText.TextSize = 12
+			window.AdButton.Position = UDim2.new(1, -14, 1, -14)
+			window.AdButton.Size = UDim2.new(0, 132, 0, 40)
+		end
+	end
+	window.ApplyLayout = applyLayout
+	if responsive then
+		onViewportChanged(applyLayout)
+	else
+		applyLayout(viewportSize())
+	end
 
 	local toggleKey = options.ToggleKey or Enum.KeyCode.RightShift
 	UserInputService.InputBegan:Connect(function(input, processed)
