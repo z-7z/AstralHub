@@ -1,7 +1,9 @@
 --[[
 	AstralHub — Blox Fruits (Arabic UI)
 	Built on VanadoraHub (z-7z/VanadoraHub), monochrome black & white.
-	Dialects: Saudi (sa) / Egyptian (eg). Switch from Settings tab.
+	Dialects: Saudi (sa) / Egyptian (eg). Switch from the Tools tab.
+	Themes live in Visuals (Theme Studio) and settings in the built-in
+	VanadoraHub settings, exactly as in the VanadoraHub example.
 	UI only: wire your own logic in the callbacks / Flags.
 ]]
 
@@ -35,10 +37,12 @@ local Locale = {
 		adPrimary = "ابدأ الفارم", adSecondary = "الإعدادات",
 		home = "الرئيسية", farm = "الفارم", raid = "الريد", fruits = "الفواكه",
 		teleport = "التنقّل", player = "اللاعب", music = "الأغاني", settings = "الإعدادات",
+		visuals = "المظهر", tools = "الأدوات",
 		homeSub = "نظرة سريعة على السكربت", farmSub = "لفّل واجمع فلوس بدون تعب",
 		raidSub = "ريدات وبوسات وماستري", fruitsSub = "اصطد الفواكه وخزّنها",
 		teleportSub = "روح لأي جزيرة بضغطة", playerSub = "سرعة وقفز وداش",
-		musicSub = "شغّل أغانيك وانت تلعب", settingsSub = "اللهجة والثيم والحفظ",
+		musicSub = "شغّل أغانيك وانت تلعب", visualsSub = "الثيم والحركة والمظهر",
+		toolsSub = "اللهجة وحفظ الإعدادات والإعدادات المدمجة",
 		on = "اشتغل", off = "وقف", ready = "جاهز",
 		autoFarm = "فارم تلقائي", autoQuest = "خذ المهمة تلقائيًا", farmBoss = "فارم البوسات",
 		farmElite = "صيد النخبة", bringMobs = "جمّع الوحوش عندك", fastAttack = "هجوم سريع",
@@ -55,6 +59,10 @@ local Locale = {
 		prevSong = "اللي قبلها", volume = "الصوت", playlist = "قائمة الأغاني", addSong = "أضف للقائمة",
 		dialect = "اللهجة", theme = "الثيم", scale = "حجم الواجهة", saveCfg = "احفظ الإعدادات",
 		loadCfg = "حمّل الإعدادات", resetCfg = "صفّر الإعدادات", toggleKey = "زر إظهار الواجهة",
+		themeStudio = "استوديو الثيم", appearance = "المظهر العام", animationSpeed = "سرعة الحركة",
+		transparency = "الشفافية", replay = "أعد حركة الدخول", inputPrefs = "تفضيلات الإدخال",
+		dock = "مكان الشريط", configProfiles = "ملفات الإعدادات", profileName = "اسم الملف",
+		openSettings = "افتح الإعدادات", openCredits = "افتح الحقوق", links = "روابط",
 		dialectChanged = "تغيّرت اللهجة، أعد تشغيل السكربت عشان تتطبق على كل التابات.",
 		saved = "انحفظت الإعدادات", loaded = "تحمّلت الإعدادات", reset = "تصفّرت الإعدادات",
 		nowPlaying = "الحين يشتغل", enterId = "حط رقم أغنية صحيح أول",
@@ -67,10 +75,12 @@ local Locale = {
 		adPrimary = "ابدأ الفارم", adSecondary = "الإعدادات",
 		home = "الرئيسية", farm = "الفارم", raid = "الريد", fruits = "الفواكه",
 		teleport = "التنقّل", player = "اللاعب", music = "الأغاني", settings = "الإعدادات",
+		visuals = "المظهر", tools = "الأدوات",
 		homeSub = "نظرة سريعة على السكربت", farmSub = "لفّل واجمع فلوس من غير تعب",
 		raidSub = "ريدات وبوسات وماستري", fruitsSub = "اصطاد الفواكه وخزّنها",
 		teleportSub = "روح لأي جزيرة بضغطة", playerSub = "سرعة وقفز وداش",
-		musicSub = "شغّل أغانيك وانت بتلعب", settingsSub = "اللهجة والثيم والحفظ",
+		musicSub = "شغّل أغانيك وانت بتلعب", visualsSub = "الثيم والحركة والمظهر",
+		toolsSub = "اللهجة وحفظ الإعدادات والإعدادات المدمجة",
 		on = "اشتغل", off = "وقف", ready = "جاهز",
 		autoFarm = "فارم تلقائي", autoQuest = "خد المهمة تلقائيًا", farmBoss = "فارم البوسات",
 		farmElite = "صيد النخبة", bringMobs = "جمّع الوحوش عندك", fastAttack = "هجوم سريع",
@@ -87,6 +97,10 @@ local Locale = {
 		prevSong = "اللي قبلها", volume = "الصوت", playlist = "قائمة الأغاني", addSong = "ضيف للقائمة",
 		dialect = "اللهجة", theme = "الثيم", scale = "حجم الواجهة", saveCfg = "احفظ الإعدادات",
 		loadCfg = "حمّل الإعدادات", resetCfg = "صفّر الإعدادات", toggleKey = "زر إظهار الواجهة",
+		themeStudio = "استوديو الثيم", appearance = "المظهر العام", animationSpeed = "سرعة الحركة",
+		transparency = "الشفافية", replay = "أعد حركة الدخول", inputPrefs = "تفضيلات الإدخال",
+		dock = "مكان الشريط", configProfiles = "ملفات الإعدادات", profileName = "اسم الملف",
+		openSettings = "افتح الإعدادات", openCredits = "افتح الحقوق", links = "روابط",
 		dialectChanged = "اللهجة اتغيّرت، شغّل السكربت تاني عشان تتطبق على كل التابات.",
 		saved = "الإعدادات اتحفظت", loaded = "الإعدادات اتحمّلت", reset = "الإعدادات اتصفّرت",
 		nowPlaying = "دلوقتي شغال", enterId = "حط رقم أغنية صح الأول",
@@ -232,6 +246,9 @@ toggle(playerMain, L.infiniteDash, "infinite_dash")
 toggle(playerMain, L.noClip, "noclip")
 toggle(playerMain, L.fly, "fly")
 toggle(playerMain, L.antiAfk, "anti_afk", true)
+local playerPrefs = section(player, L.inputPrefs, L.playerSub, 2, "key")
+playerPrefs:AddControl("keybind", { Name = L.toggleKey, Flag = "toggle_key", Default = Enum.KeyCode.RightShift, Callback = function() Window:Toggle() end })
+playerPrefs:AddControl("dropdown", { Name = L.dock, Flag = "dock_position", Options = { "bottom", "top", "left", "right" }, Default = "bottom", Callback = function(v) Window:SetDockPosition(v) end })
 
 -- Song Box ---------------------------------------------------
 local music = Window:AddTab({ Id = "music", Title = L.music, Subtitle = L.musicSub, Icon = "sparkles" })
@@ -271,10 +288,26 @@ songCard:AddControl("button", { Name = L.prevSong, ButtonText = L.prevSong, Styl
 end })
 songCard:AddControl("slider", { Name = L.volume, Flag = "song_volume", Min = 0, Max = 100, Default = 50, Step = 5, Suffix = "%", Callback = function(v) sound.Volume = v / 100 end })
 
--- Settings ---------------------------------------------------
-local settings = Window:AddTab({ Id = "settings", Title = L.settings, Subtitle = L.settingsSub, Icon = "palette" })
-local setMain = section(settings, L.settings, L.settingsSub, 1, "palette")
-setMain:AddControl("dropdown", {
+-- Visuals: themes live here, as in the VanadoraHub example ---
+local visuals = Window:AddTab({ Id = "visuals", Title = L.visuals, Subtitle = L.visualsSub, Icon = "palette" })
+local themeSection = section(visuals, L.themeStudio, L.visualsSub, 1, "palette")
+themeSection:AddControl("dropdown", { Name = L.theme, Flag = "theme_preset", Options = Window:GetThemes(), Default = "monochrome", Callback = function(v) Window:SetTheme(v) end })
+themeSection:AddControl("slider", { Name = L.animationSpeed, Flag = "animation_speed", Min = 0.5, Max = 2, Default = 1, Step = 0.25, Suffix = "x", Callback = function(v) Window:SetAnimationSpeed(v) end })
+local appearance = section(visuals, L.appearance, L.visualsSub, 2, "sparkles")
+appearance:AddControl("slider", { Name = L.scale, Flag = "window_scale", Min = 0.85, Max = 1.15, Default = startScale, Step = 0.05, Suffix = "x", Callback = function(v) Window:SetScale(v) end })
+appearance:AddControl("slider", { Name = L.transparency, Flag = "window_alpha", Min = 0, Max = 0.35, Default = 0, Step = 0.05, Callback = function(v) Window:SetTransparency(v) end })
+appearance:AddControl("button", { Name = L.replay, ButtonText = L.replay, Style = "dark", Callback = function() Window:ReplayEntrance() end })
+
+-- Tools: config profiles + built-in settings, as in the example
+local tools = Window:AddTab({ Id = "tools", Title = L.tools, Subtitle = L.toolsSub, Icon = "settings" })
+local profiles = section(tools, L.configProfiles, L.toolsSub, 1, "save")
+local profileName = "astralhub"
+profiles:AddControl("input", { Name = L.profileName, Flag = "profile_name", Placeholder = "astralhub", Callback = function(v) profileName = v ~= "" and v or "astralhub" end })
+profiles:AddControl("button", { Name = L.saveCfg, ButtonText = L.saveCfg, Style = "dark", Callback = function() Window:SaveNamedConfig(profileName) notify(L.tools, L.saved, "success") end })
+profiles:AddControl("button", { Name = L.loadCfg, ButtonText = L.loadCfg, Style = "dark", Callback = function() Window:LoadNamedConfig(profileName) notify(L.tools, L.loaded, "success") end })
+profiles:AddControl("button", { Name = L.resetCfg, ButtonText = L.resetCfg, Style = "dark", Callback = function() Window:ResetConfig() notify(L.tools, L.reset, "info") end })
+local toolLinks = section(tools, L.links, L.toolsSub, 2, "settings")
+toolLinks:AddControl("dropdown", {
 	Name = L.dialect, Flag = "dialect",
 	Options = { "سعودية", "مصرية" },
 	Default = dialect == "eg" and "مصرية" or "سعودية",
@@ -284,12 +317,7 @@ setMain:AddControl("dropdown", {
 		notify(L.dialect, L.dialectChanged, "info")
 	end,
 })
-setMain:AddControl("dropdown", { Name = L.theme, Flag = "theme", Options = Window:GetThemes(), Default = "monochrome", Callback = function(v) Window:SetTheme(v) end })
-setMain:AddControl("slider", { Name = L.scale, Flag = "window_scale", Min = 0.85, Max = 1.15, Default = startScale, Step = 0.05, Suffix = "x", Callback = function(v) Window:SetScale(v) end })
-setMain:AddControl("keybind", { Name = L.toggleKey, Flag = "toggle_key", Default = Enum.KeyCode.RightShift, Callback = function() Window:Toggle() end })
-local setCfg = section(settings, L.saveCfg, L.settingsSub, 2, "save")
-setCfg:AddControl("button", { Name = L.saveCfg, ButtonText = L.saveCfg, Style = "dark", Callback = function() Window:SaveNamedConfig("astralhub") notify(L.settings, L.saved, "success") end })
-setCfg:AddControl("button", { Name = L.loadCfg, ButtonText = L.loadCfg, Style = "dark", Callback = function() Window:LoadNamedConfig("astralhub") notify(L.settings, L.loaded, "success") end })
-setCfg:AddControl("button", { Name = L.resetCfg, ButtonText = L.resetCfg, Style = "dark", Callback = function() Window:ResetConfig() notify(L.settings, L.reset, "info") end })
+toolLinks:AddControl("button", { Name = L.openSettings, ButtonText = L.openSettings, Style = "dark", Callback = function() Window:OpenSettings("general") end })
+toolLinks:AddControl("button", { Name = L.openCredits, ButtonText = L.openCredits, Style = "dark", Callback = function() Window:OpenCredits() end })
 
 return Window
