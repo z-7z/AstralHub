@@ -171,6 +171,119 @@ if Window.SetScale then
 	pcall(function() Window:SetScale(startScale) end)
 end
 
+--============================================================
+-- Arabic readability: VanadoraHub's default text sizes render
+-- Arabic small, so Arabic text inside the AstralHub GUI gets a
+-- clear size boost (tabs, controls, notifications, settings).
+-- Only our own ScreenGui is touched; game UI is left alone.
+--============================================================
+local ARABIC_BOOST = { small = 4, medium = 3, large = 2, cap = 34 }
+local boostedOriginal = setmetatable({}, { __mode = "k" })
+
+local function hasArabic(text)
+	if type(text) ~= "string" or text == "" then return false end
+	for _, code in utf8.codes(text) do
+		if (code >= 0x0600 and code <= 0x06FF)
+			or (code >= 0x0750 and code <= 0x077F)
+			or (code >= 0x08A0 and code <= 0x08FF)
+			or (code >= 0xFB50 and code <= 0xFDFF)
+			or (code >= 0xFE70 and code <= 0xFEFF) then
+			return true
+		end
+	end
+	return false
+end
+
+local function boostArabicText(obj)
+	if not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
+	if not hasArabic(obj.Text) then return end
+	local original = boostedOriginal[obj]
+	if not original then
+		original = obj.TextSize
+		boostedOriginal[obj] = original
+	end
+	local add = original <= 14 and ARABIC_BOOST.small
+		or original <= 18 and ARABIC_BOOST.medium
+		or ARABIC_BOOST.large
+	local target = math.min(original + add, ARABIC_BOOST.cap)
+	if obj.TextSize ~= target then
+		obj.TextSize = target
+	end
+	-- Keep long Arabic labels inside their frame instead of clipping.
+	if obj:IsA("TextLabel") then
+		obj.TextWrapped = true
+	end
+end
+
+local watchedGuis = setmetatable({}, { __mode = "k" })
+local function watchGui(gui)
+	if watchedGuis[gui] then return end
+	watchedGuis[gui] = true
+	for _, obj in gui:GetDescendants() do
+		boostArabicText(obj)
+	end
+	gui.DescendantAdded:Connect(function(obj)
+		boostArabicText(obj)
+		if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+			obj:GetPropertyChangedSignal("Text"):Connect(function()
+				boostArabicText(obj)
+			end)
+		end
+	end)
+end
+
+local function isAstralGui(gui)
+	if gui.Name:find("Astral") or gui.Name:find("Vanadora") then return true end
+	for _, obj in gui:GetDescendants() do
+		if (obj:IsA("TextLabel") or obj:IsA("TextButton")) and obj.Text:find("AstralHub", 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+local function scanRoots()
+	local roots = {}
+	local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui then table.insert(roots, playerGui) end
+	pcall(function()
+		local coreGui = game:GetService("CoreGui")
+		if coreGui then table.insert(roots, coreGui) end
+	end)
+	if gethui then
+		pcall(function()
+			local hui = gethui()
+			if hui then table.insert(roots, hui) end
+		end)
+	end
+	for _, root in roots do
+		for _, child in root:GetChildren() do
+			if child:IsA("ScreenGui") and isAstralGui(child) then
+				watchGui(child)
+			end
+		end
+		root.ChildAdded:Connect(function(child)
+			if child:IsA("ScreenGui") then
+				task.defer(function()
+					if child.Parent and isAstralGui(child) then
+						watchGui(child)
+					end
+				end)
+			end
+		end)
+	end
+end
+
+scanRoots()
+-- Tabs/settings/notifications created after this point are caught
+-- by DescendantAdded; rescan a few times for late-built panels.
+task.spawn(function()
+	for _ = 1, 6 do
+		task.wait(1)
+		scanRoots()
+	end
+end)
+
 local function notify(title, content, kind)
 	Window:Notify({ Title = title, Content = content, Type = kind or "info", Duration = 2.6 })
 end

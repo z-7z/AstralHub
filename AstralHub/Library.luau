@@ -274,7 +274,7 @@ local function label(parent, content, size, bold, colorKey)
 		BackgroundTransparency = 1,
 		Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham,
 		Text = content or "",
-		TextSize = size or 13,
+		TextSize = size or 17,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	}, parent)
@@ -453,7 +453,7 @@ function Element:CreateButton(options)
 		Size = UDim2.new(0, touchHeight(92, 96), 0, touchHeight(30, 38)),
 		Font = Enum.Font.GothamBold,
 		Text = options.ButtonText or "▶",
-		TextSize = 13,
+		TextSize = 17,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 	}, frame)
@@ -623,7 +623,7 @@ function Element:CreateDropdown(options)
 		Position = UDim2.new(1, -12, 0.5, 0),
 		Size = UDim2.new(0, touchHeight(150, 132), 0, touchHeight(30, 38)),
 		Font = Enum.Font.Gotham,
-		TextSize = 12,
+		TextSize = 16,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -684,7 +684,7 @@ function Element:CreateDropdown(options)
 				Size = UDim2.new(1, 0, 0, touchHeight(30, 38)),
 				Font = Enum.Font.Gotham,
 				Text = (selected[item] and "●  " or "○  ") .. tostring(item),
-				TextSize = 12,
+				TextSize = 16,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				BorderSizePixel = 0,
 				AutoButtonColor = false,
@@ -756,7 +756,7 @@ function Element:CreateInput(options)
 		Font = Enum.Font.Gotham,
 		Text = options.Default or "",
 		PlaceholderText = options.Placeholder or text("search"),
-		TextSize = 12,
+		TextSize = 16,
 		BorderSizePixel = 0,
 		ClearTextOnFocus = false,
 	}, frame)
@@ -907,7 +907,7 @@ function Element:CreateKeybind(options)
 		Size = UDim2.new(0, 110, 0, touchHeight(30, 38)),
 		Font = Enum.Font.GothamBold,
 		Text = key.Name,
-		TextSize = 12,
+		TextSize = 16,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 	}, frame)
@@ -1066,7 +1066,7 @@ function SongBox.new(parent, songs)
 			Size = UDim2.new(0, size, 0, size),
 			Font = Enum.Font.GothamBold,
 			Text = symbol,
-			TextSize = filled and 16 or 13,
+			TextSize = filled and 19 or 17,
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
 		}, card)
@@ -1494,7 +1494,7 @@ function Library:CreateWindow(options)
 			Size = UDim2.new(0, 38, 0, 38),
 			Font = Enum.Font.GothamBold,
 			Text = symbol,
-			TextSize = 15,
+			TextSize = 18,
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
 		}, topBar)
@@ -1609,7 +1609,7 @@ function Library:CreateWindow(options)
 		Size = UDim2.new(0, 86, 0, 24),
 		Font = Enum.Font.GothamBold,
 		Text = text("advertisement"),
-		TextSize = 11,
+		TextSize = 15,
 		BorderSizePixel = 0,
 	}, hero)
 	adBadge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -1627,7 +1627,7 @@ function Library:CreateWindow(options)
 		Size = UDim2.new(0, 150, 0, 42),
 		Font = Enum.Font.GothamBold,
 		Text = text("start"),
-		TextSize = 14,
+		TextSize = 18,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 	}, hero)
@@ -1704,11 +1704,11 @@ function Library:CreateWindow(options)
 		local logoWidth = mode == "Phone" and 38 or mode == "Compact" and 44 or 52
 		logo.Position = UDim2.new(0, pad + 4, 0, 0)
 		logo.Size = UDim2.new(0, logoWidth, 1, 0)
-		logo.TextSize = mode == "Phone" and 17 or 20
+		logo.TextSize = mode == "Phone" and 20 or 22
 		local titleX = pad + logoWidth + 8
 		title.Position = UDim2.new(0, titleX, 0, mode == "Desktop" and 8 or 5)
 		title.Size = UDim2.new(0, mode == "Phone" and 104 or mode == "Compact" and 150 or 220, 0, 22)
-		title.TextSize = mode == "Phone" and 15 or 16
+		title.TextSize = mode == "Phone" and 18 or 19
 		subtitle.Visible = mode ~= "Phone"
 		subtitle.Position = UDim2.new(0, titleX, 0, mode == "Desktop" and 30 or 27)
 		subtitle.Size = UDim2.new(0, mode == "Compact" and 150 or 220, 0, 16)
@@ -1781,20 +1781,20 @@ function Library:CreateWindow(options)
 			adBadge.Size = UDim2.new(0, 86, 0, 24)
 			window.AdTitle.Position = UDim2.new(0, 20, 0, 52)
 			window.AdTitle.Size = UDim2.new(1, -220, 0, 38)
-			window.AdTitle.TextSize = 30
+			window.AdTitle.TextSize = 32
 			window.AdText.Position = UDim2.new(0, 20, 0, 92)
 			window.AdText.Size = UDim2.new(1, -220, 0, 44)
-			window.AdText.TextSize = 14
+			window.AdText.TextSize = 18
 			window.AdButton.Position = UDim2.new(1, -18, 1, -18)
 			window.AdButton.Size = UDim2.new(0, 150, 0, 42)
 		elseif heroHeight <= 64 then
 			adBadge.Visible = false
 			window.AdTitle.Position = UDim2.new(0, 14, 0, 8)
 			window.AdTitle.Size = UDim2.new(1, -160, 0, 24)
-			window.AdTitle.TextSize = 19
+			window.AdTitle.TextSize = 22
 			window.AdText.Position = UDim2.new(0, 14, 0, 34)
 			window.AdText.Size = UDim2.new(1, -160, 0, 20)
-			window.AdText.TextSize = 11
+			window.AdText.TextSize = 15
 			window.AdButton.Position = UDim2.new(1, -12, 1, -12)
 			window.AdButton.Size = UDim2.new(0, 118, 0, 40)
 		elseif mode == "Phone" then
@@ -1803,10 +1803,10 @@ function Library:CreateWindow(options)
 			adBadge.Size = UDim2.new(0, 68, 0, 20)
 			window.AdTitle.Position = UDim2.new(0, 14, 0, 30)
 			window.AdTitle.Size = UDim2.new(1, -150, 0, 26)
-			window.AdTitle.TextSize = 20
+			window.AdTitle.TextSize = 23
 			window.AdText.Position = UDim2.new(0, 14, 0, 56)
 			window.AdText.Size = UDim2.new(1, -150, 0, 20)
-			window.AdText.TextSize = 11
+			window.AdText.TextSize = 15
 			window.AdButton.Position = UDim2.new(1, -12, 1, -12)
 			window.AdButton.Size = UDim2.new(0, 118, 0, 40)
 		else
@@ -1815,10 +1815,10 @@ function Library:CreateWindow(options)
 			adBadge.Size = UDim2.new(0, 76, 0, 22)
 			window.AdTitle.Position = UDim2.new(0, 16, 0, 36)
 			window.AdTitle.Size = UDim2.new(1, -190, 0, 30)
-			window.AdTitle.TextSize = 24
+			window.AdTitle.TextSize = 27
 			window.AdText.Position = UDim2.new(0, 16, 0, 66)
 			window.AdText.Size = UDim2.new(1, -190, 0, 24)
-			window.AdText.TextSize = 12
+			window.AdText.TextSize = 16
 			window.AdButton.Position = UDim2.new(1, -14, 1, -14)
 			window.AdButton.Size = UDim2.new(0, 132, 0, 40)
 		end
