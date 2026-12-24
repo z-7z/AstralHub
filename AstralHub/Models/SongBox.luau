@@ -1,10 +1,8 @@
--- AstralHub model: Song Box playlist.
--- Each song: Name, Artist, Id (Roblox audio asset id), Image (cover).
--- Pass to CreateWindow({ Songs = ... }) or Window.SongBox:SetPlaylist(...).
--- Replace the ids with your own uploaded audio.
-
+-- AstralHub Song Box model: playlist defaults for Main.luau.
+-- Put your own Roblox audio IDs here; 0 entries are ignored by Main.
 return {
-	{ Name = "Song One", Artist = "Artist", Id = 0, Image = "rbxassetid://0" },
-	{ Name = "Song Two", Artist = "Artist", Id = 0, Image = "rbxassetid://0" },
-	{ Name = "Song Three", Artist = "Artist", Id = 0, Image = "rbxassetid://0" },
+	Volume = 0.5,
+	Playlist = {
+		-- 123456789,
+	},
 }
